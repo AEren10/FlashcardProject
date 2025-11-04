@@ -1,0 +1,81 @@
+---
+globs: *.js,*.jsx
+---
+
+# Performance and Optimization Standards
+
+## List Rendering
+
+- Use FlatList for long lists
+- Implement proper optimizations
+
+```javascript
+// ✅ DO THIS
+const renderItem = useCallback(({ item }) => <ItemComponent item={item} />, []);
+
+return (
+  <FlatList
+    data={items}
+    renderItem={renderItem}
+    keyExtractor={(item) => item.id}
+    initialNumToRender={10}
+    maxToRenderPerBatch={10}
+    windowSize={5}
+  />
+);
+
+// ❌ DON'T DO THIS
+return (
+  <ScrollView>
+    {items.map((item) => (
+      <ItemComponent key={item.id} item={item} />
+    ))}
+  </ScrollView>
+);
+```
+
+## State Management
+
+- Use appropriate hooks
+- Memoize expensive calculations
+- Avoid unnecessary re-renders
+
+```javascript
+// ✅ DO THIS
+const memoizedValue = useMemo(() => expensiveCalculation(prop), [prop]);
+
+const memoizedCallback = useCallback(() => {
+  doSomething(prop);
+}, [prop]);
+
+// ❌ DON'T DO THIS
+const value = expensiveCalculation(prop); // Recalculated on every render
+const callback = () => doSomething(prop); // New function on every render
+```
+
+## Data Fetching
+
+- Implement loading states
+- Handle errors gracefully
+- Cache responses when appropriate
+
+```javascript
+// ✅ DO THIS
+const [isLoading, setIsLoading] = useState(false);
+const [error, setError] = useState(null);
+
+try {
+  setIsLoading(true);
+  const data = await fetchData();
+  setData(data);
+} catch (err) {
+  setError(err);
+  console.error("Fetch failed:", err);
+} finally {
+  setIsLoading(false);
+}
+
+// ❌ DON'T DO THIS
+const data = await fetchData(); // No loading or error states
+setData(data);
+```

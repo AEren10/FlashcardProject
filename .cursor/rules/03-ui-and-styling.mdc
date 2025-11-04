@@ -1,0 +1,85 @@
+---
+globs: *.js,*.jsx
+---
+
+# UI and Styling Standards
+
+## Component Usage
+
+- Use React Native's built-in components
+- Use SafeAreaView for root components
+
+```javascript
+// ✅ DO THIS
+import { SafeAreaView, View, Text, TouchableOpacity } from "react-native";
+
+const Screen = () => (
+  <SafeAreaView style={styles.container}>
+    <View style={styles.content}>
+      <Text style={styles.text}>Content</Text>
+    </View>
+  </SafeAreaView>
+);
+
+// ❌ DON'T DO THIS
+import { div, p } from "some-html-library";
+
+const Screen = () => (
+  <div className="container">
+    <p>Content</p>
+  </div>
+);
+```
+
+## Styling
+
+- Use StyleSheet.create()
+- Use Flexbox for layouts
+- Keep styles close to components
+
+```javascript
+// ✅ DO THIS
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 16,
+  },
+  content: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+});
+
+// ❌ DON'T DO THIS
+const containerStyle = {
+  display: "flex",
+  padding: "16px",
+};
+```
+
+## Layout Best Practices
+
+- Use flex properties for responsive layouts
+- Maintain consistent spacing
+- Use proper alignment properties
+
+```javascript
+// ✅ DO THIS
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
+  },
+});
+
+// ❌ DON'T DO THIS
+const styles = StyleSheet.create({
+  container: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+  },
+});
+```

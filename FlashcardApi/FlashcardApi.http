@@ -1,0 +1,13 @@
+@FlashcardApi_HostAddress = http://localhost:5017
+
+# Test API connection
+GET {{FlashcardApi_HostAddress}}/api/lists
+Accept: application/json
+
+###
+
+# Test WeatherForecast (if exists)
+GET {{FlashcardApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

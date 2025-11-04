@@ -1,0 +1,81 @@
+---
+globs: *.js,*.jsx
+---
+
+# React Native and JavaScript Standards
+
+## Component Structure
+
+- Use functional components with hooks
+- No class components
+- No TypeScript syntax
+
+```javascript
+// ✅ DO THIS
+const MyComponent = ({ prop }) => {
+  const [state, setState] = useState(null);
+  return <View>{/* ... */}</View>;
+};
+
+// ❌ DON'T DO THIS
+class MyComponent extends React.Component {
+  render() {
+    return <View>{/* ... */}</View>;
+  }
+}
+```
+
+## Modern JavaScript Usage
+
+- Use ES6+ features
+- Use arrow functions
+- Use destructuring
+- Use async/await
+- Use template literals
+
+```javascript
+// ✅ DO THIS
+const { data } = props;
+const handlePress = async () => {
+  try {
+    const response = await fetchData();
+    console.log(`Got response: ${response}`);
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+// ❌ DON'T DO THIS
+var data = props.data;
+function handlePress() {
+  fetchData()
+    .then(function (response) {
+      console.log("Got response: " + response);
+    })
+    .catch(function (error) {
+      console.error(error);
+    });
+}
+```
+
+## Error Handling
+
+- Use try/catch for async operations
+- Check for null/undefined
+- Log errors appropriately
+
+```javascript
+// ✅ DO THIS
+try {
+  const result = await riskyOperation();
+  if (!result?.data) return null;
+} catch (error) {
+  console.error("Operation failed:", error);
+  return null;
+}
+
+// ❌ DON'T DO THIS
+riskyOperation()
+  .then((result) => result.data.value)
+  .catch((error) => {});
+```

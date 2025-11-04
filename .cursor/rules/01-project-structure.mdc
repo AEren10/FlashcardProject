@@ -1,0 +1,33 @@
+---
+alwaysApply: true
+---
+
+# Project Structure and Organization
+
+The React Native project follows a modular structure:
+
+- `App.js` - Main entry point and root component
+- `/components` - Reusable UI components
+- `/screens` - Individual screen components
+- `/navigation` - Navigation configuration
+- `/services` or `/api` - API and data fetching logic
+- `/utils` - Helper functions and utilities
+- `/constants` - Global constants and configuration
+- `/assets` - Images, fonts, and other static assets
+
+## File Naming Conventions
+
+- Component files: PascalCase (e.g., `CardComponent.js`)
+- Utility files: camelCase (e.g., `apiUtils.js`)
+- Folders: lowercase with dashes (e.g., `card-list/`)
+
+## Component Structure
+
+Components should follow this order:
+
+1. Import statements
+2. Component definition
+3. Sub-components (if any)
+4. StyleSheet definition
+5. Helper functions (if any)
+6. Export statement
