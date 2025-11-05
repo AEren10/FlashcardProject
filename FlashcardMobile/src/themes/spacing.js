@@ -3,20 +3,34 @@
  * Provides consistent spacing, dimensions, and layout values
  */
 
+// Simplified export for easier usage
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  base: 16,
+  lg: 20,
+  xl: 24,
+  "2xl": 32,
+  "3xl": 48,
+  "4xl": 64,
+};
+
+// Full Spacing object for advanced usage
 export const Spacing = {
   // Base spacing unit (4px)
   unit: 4,
 
   // Spacing scale (multiples of base unit)
-  xs: 4, // 0.25rem - tiny gaps
-  sm: 8, // 0.5rem - small gaps
-  md: 12, // 0.75rem - medium gaps
-  base: 16, // 1rem - default spacing
-  lg: 20, // 1.25rem - large gaps
-  xl: 24, // 1.5rem - extra large gaps
-  "2xl": 32, // 2rem - section spacing
-  "3xl": 48, // 3rem - page spacing
-  "4xl": 64, // 4rem - hero spacing
+  xs: 4,
+  sm: 8,
+  md: 12,
+  base: 16,
+  lg: 20,
+  xl: 24,
+  "2xl": 32,
+  "3xl": 48,
+  "4xl": 64,
 
   // Padding presets
   padding: {
@@ -213,4 +227,4 @@ export const Spacing = {
   },
 };
 
-export default Spacing;
+export default spacing;

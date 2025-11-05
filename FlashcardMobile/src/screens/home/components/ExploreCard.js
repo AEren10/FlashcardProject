@@ -5,11 +5,9 @@
 
 import React from "react";
 import { View, Text, TouchableOpacity, Image, StyleSheet } from "react-native";
-import { Colors } from "../../../themes/colors";
+import { colors } from "../../../themes/colors";
 
 const ExploreCard = ({ item, onPress }) => {
-  console.log("🔍 ExploreCard rendering item:", item.id, item.title);
-
   return (
     <TouchableOpacity
       style={styles.card}
@@ -71,7 +69,7 @@ const styles = StyleSheet.create({
     marginRight: 16,
     borderRadius: 16,
     overflow: "hidden",
-    shadowColor: Colors.shadow.medium,
+    shadowColor: colors.shadow.medium,
     shadowOffset: {
       width: 0,
       height: 4,
@@ -80,7 +78,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 5,
     borderWidth: 1,
-    borderColor: Colors.neutral.gray300,
+    borderColor: colors.gray300,
   },
   image: {
     width: "100%",
@@ -104,13 +102,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: "600",
-    color: Colors.text.inverse,
+    color: colors.white,
     flex: 1,
     marginRight: 8,
   },
   description: {
     fontSize: 14,
-    color: Colors.text.inverse,
+    color: colors.white,
     opacity: 0.9,
     marginBottom: 12,
   },
@@ -134,7 +132,7 @@ const styles = StyleSheet.create({
   rating: {
     fontSize: 12,
     fontWeight: "600",
-    color: Colors.text.inverse,
+    color: colors.white,
   },
   avatarGroup: {
     flexDirection: "row",
@@ -145,7 +143,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: Colors.background.primary,
+    borderColor: colors.background.primary,
   },
   moreAvatar: {
     backgroundColor: "rgba(255, 255, 255, 0.2)",
@@ -155,11 +153,11 @@ const styles = StyleSheet.create({
   moreText: {
     fontSize: 10,
     fontWeight: "600",
-    color: Colors.text.inverse,
+    color: colors.white,
   },
   studyCount: {
     fontSize: 12,
-    color: Colors.text.inverse,
+    color: colors.white,
     opacity: 0.8,
     fontWeight: "500",
   },

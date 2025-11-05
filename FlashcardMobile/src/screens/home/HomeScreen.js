@@ -16,8 +16,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Colors } from "../../themes/colors";
-import apiService from "../../services/api";
+import { colors } from "../../themes/colors";
+import supabaseApiService from "../../services/supabaseApi";
+import { useAuth } from "../../contexts/AuthContext";
 import CategoryTabs from "./components/CategoryTabs";
 import SectionHeader from "./components/SectionHeader";
 import ExploreCard from "./components/ExploreCard";
@@ -28,31 +29,43 @@ const HomeScreen = ({ navigation }) => {
   const [apiLists, setApiLists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  
+  const { isAuthenticated } = useAuth();
 
-  // Fetch lists from API
+  // Fetch lists from Supabase
   useEffect(() => {
-    fetchLists();
-  }, []);
+    if (isAuthenticated()) {
+      fetchLists();
+    }
+  }, [isAuthenticated]);
 
   const fetchLists = async () => {
     try {
       setLoading(true);
       setError(null);
-      const lists = await apiService.getLists();
+      
+      const result = await supabaseApiService.getLists();
+      
+      if (result.success) {
+        // Transform Supabase data to match UI expectations
+        const validatedLists = result.data.map((list) => ({
+          ...list,
+          id: String(list.id),
+          image: list.image_url || "https://via.placeholder.com/300x200",
+          cardCount: 0,
+          rating: 4.5,
+          category: list.category || list.level || "General",
+          author: "User",
+          difficulty: list.level || "Beginner",
+          title: list.title,
+          description: list.description,
+        }));
 
-      // Validate and transform API data
-      const validatedLists = lists.map((list) => ({
-        ...list,
-        id: String(list.id),
-        image: list.imageUrl || "https://via.placeholder.com/300x200",
-        cardCount: list.wordCount || 0,
-        rating: 4.5,
-        category: list.category || "General",
-        author: list.author || "Unknown",
-        difficulty: "Beginner",
-      }));
-
-      setApiLists(validatedLists);
+        setApiLists(validatedLists);
+      } else {
+        setError(result.error);
+        setApiLists([]);
+      }
     } catch (err) {
       setError(err.message);
       setApiLists([]);
@@ -61,57 +74,57 @@ const HomeScreen = ({ navigation }) => {
     }
   };
 
-  // Kategorilere göre listeleri ayır
-  const categorizeList = (list) => {
-    const title = list.title.toLowerCase();
+  // Database'den gelen kategorilere göre dinamik olarak grupla
+  const getCategoryLists = () => {
+    const categoryMap = {
+      'daily': 'Daily Life',
+      'daily-life': 'Daily Life',
+      'learning': 'Learning',
+      'education': 'Learning',
+      'travel': 'Travel',
+      'travel-fun': 'Travel',
+      'popular': 'Popular',
+      'beginner': 'Popular',
+      'intermediate': 'Learning',
+      'advanced': 'Learning',
+    };
 
-    // Daily Life kategorisi
-    if (
-      title.includes("home") ||
-      title.includes("restaurant") ||
-      title.includes("shopping") ||
-      title.includes("phrases")
-    ) {
-      return "daily";
-    }
+    // Database'den gelen kategorileri normalize et ve grupla
+    const categorized = {};
+    
+    apiLists.forEach((list) => {
+      if (list.category) {
+        const normalizedCategory = categoryMap[list.category.toLowerCase()] || list.category;
+        if (!categorized[normalizedCategory]) {
+          categorized[normalizedCategory] = [];
+        }
+        categorized[normalizedCategory].push(list);
+      }
+    });
 
-    // Learning kategorisi
-    if (
-      title.includes("school") ||
-      title.includes("business") ||
-      title.includes("technology") ||
-      title.includes("essential") ||
-      title.includes("vocabulary") ||
-      title.includes("advanced")
-    ) {
-      return "learning";
-    }
-
-    // Travel & Fun kategorisi
-    if (
-      title.includes("airport") ||
-      title.includes("travel") ||
-      title.includes("nature") ||
-      title.includes("hobbies") ||
-      title.includes("city") ||
-      title.includes("health")
-    ) {
-      return "travel";
-    }
-
-    // Varsayılan popular
-    return "popular";
+    return categorized;
   };
 
-  // Kategorilere göre listeleri filtrele
-  const getListsByCategory = (category) => {
-    return apiLists.filter((list) => categorizeList(list) === category);
-  };
+  // Kategorileri ve listelerini al
+  const categoryLists = getCategoryLists();
+  
+  // Kategori başlıklarını sırala: Popular ilk, sonra alfabetik
+  const categories = Object.keys(categoryLists).sort((a, b) => {
+    if (a === 'Popular') return -1;
+    if (b === 'Popular') return 1;
+    return a.localeCompare(b);
+  });
 
-  const popularLists = getListsByCategory("popular");
-  const dailyLists = getListsByCategory("daily");
-  const learningLists = getListsByCategory("learning");
-  const travelLists = getListsByCategory("travel");
+  // Kategori başlıklarını ekranda gösterilecek formata çevir
+  const getCategoryTitle = (category) => {
+    const titleMap = {
+      'Popular': 'Popular Lists',
+      'Daily Life': 'Daily Life',
+      'Learning': 'Learning & Education',
+      'Travel': 'Travel & Fun',
+    };
+    return titleMap[category] || category;
+  };
 
   const handleCategoryPress = (category) => {
     setActiveCategory(category);
@@ -154,108 +167,48 @@ const HomeScreen = ({ navigation }) => {
           <Text style={styles.title}>Explore the world!</Text>
         </View>
 
-        {/* Popular Lists Section */}
-        <SectionHeader
-          title="Popular Lists"
-          showSeeAll
-          onSeeAllPress={handleSeeAllPress}
-        />
+        {/* Error Message */}
+        {error && (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>⚠️ {error}</Text>
+            <TouchableOpacity 
+              style={styles.retryButton}
+              onPress={fetchLists}
+            >
+              <Text style={styles.retryButtonText}>Tekrar Dene</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Dinamik Kategori Slider'ları */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={Colors.primary.main} />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Loading lists...</Text>
           </View>
-        ) : popularLists.length > 0 ? (
-          <FlatList
-            data={popularLists}
-            renderItem={renderListItem}
-            keyExtractor={(item) => String(item.id)}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-          />
         ) : (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No popular lists available</Text>
-          </View>
-        )}
+          categories.map((category) => {
+            const lists = categoryLists[category];
+            if (!lists || lists.length === 0) return null;
 
-        {/* Daily Life Section */}
-        <SectionHeader
-          title="Daily Life"
-          showSeeAll
-          onSeeAllPress={handleSeeAllPress}
-        />
-        {loading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={Colors.primary.main} />
-            <Text style={styles.loadingText}>Loading daily lists...</Text>
-          </View>
-        ) : dailyLists.length > 0 ? (
-          <FlatList
-            data={dailyLists}
-            renderItem={renderListItem}
-            keyExtractor={(item) => String(item.id)}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-          />
-        ) : (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No daily lists available</Text>
-          </View>
-        )}
-
-        {/* Learning Section */}
-        <SectionHeader
-          title="Learning & Education"
-          showSeeAll
-          onSeeAllPress={handleSeeAllPress}
-        />
-        {loading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={Colors.primary.main} />
-            <Text style={styles.loadingText}>Loading learning lists...</Text>
-          </View>
-        ) : learningLists.length > 0 ? (
-          <FlatList
-            data={learningLists}
-            renderItem={renderListItem}
-            keyExtractor={(item) => String(item.id)}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-          />
-        ) : (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No learning lists available</Text>
-          </View>
-        )}
-
-        {/* Travel & Fun Section */}
-        <SectionHeader
-          title="Travel & Fun"
-          showSeeAll
-          onSeeAllPress={handleSeeAllPress}
-        />
-        {loading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={Colors.primary.main} />
-            <Text style={styles.loadingText}>Loading travel lists...</Text>
-          </View>
-        ) : travelLists.length > 0 ? (
-          <FlatList
-            data={travelLists}
-            renderItem={renderListItem}
-            keyExtractor={(item) => String(item.id)}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-          />
-        ) : (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No travel lists available</Text>
-          </View>
+            return (
+              <View key={category}>
+                <SectionHeader
+                  title={getCategoryTitle(category)}
+                  showSeeAll
+                  onSeeAllPress={handleSeeAllPress}
+                />
+                <FlatList
+                  data={lists}
+                  renderItem={renderListItem}
+                  keyExtractor={(item) => String(item.id)}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.horizontalList}
+                />
+              </View>
+            );
+          })
         )}
 
         <View style={styles.bottomSpacing} />
@@ -267,7 +220,7 @@ const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background.primary,
+    backgroundColor: colors.background.primary,
   },
   scrollView: {
     flex: 1,
@@ -283,19 +236,19 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     alignItems: "center",
     justifyContent: "center",
   },
   menuIcon: {
     fontSize: 18,
-    color: Colors.text.primary,
+    color: colors.text.primary,
   },
   notificationButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
@@ -310,7 +263,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: Colors.text.primary,
+    color: colors.text.primary,
   },
   searchContainer: {
     flexDirection: "row",
@@ -321,19 +274,19 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     height: 48,
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     borderWidth: 1,
-    borderColor: Colors.border.light,
+    borderColor: colors.border.primary,
   },
   searchButton: {
     width: 48,
     height: 48,
     borderRadius: 12,
-    backgroundColor: Colors.primary.main,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 12,
@@ -357,7 +310,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   emptyContainer: {
     alignItems: "center",
@@ -366,7 +319,32 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
+  },
+  errorContainer: {
+    backgroundColor: colors.error + "20",
+    borderRadius: 8,
+    padding: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    alignItems: "center",
+  },
+  errorText: {
+    fontSize: 14,
+    color: colors.error,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: colors.error,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
 

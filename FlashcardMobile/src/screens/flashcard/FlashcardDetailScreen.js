@@ -13,8 +13,9 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Colors } from "../../themes/colors";
-import apiService from "../../services/api";
+import { colors } from "../../themes/colors";
+import supabaseApiService from "../../services/supabaseApi";
+import { useAuth } from "../../contexts/AuthContext";
 
 const FlashcardDetailScreen = ({ route, navigation }) => {
   const { listId, listTitle } = route.params;
@@ -23,28 +24,59 @@ const FlashcardDetailScreen = ({ route, navigation }) => {
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
+  
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
-    fetchWords();
-  }, []);
+    if (isAuthenticated()) {
+      fetchWords();
+    }
+  }, [isAuthenticated]);
 
   const fetchWords = async () => {
     try {
       setLoading(true);
-      const wordsData = await apiService.getListWords(listId);
+      const result = await supabaseApiService.getListWords(listId);
+      
+      if (result.success) {
+        const wordsData = result.data;
 
-      // API boş array dönerse mock data kullan
-      if (wordsData && wordsData.length > 0) {
-        // Backend Word, Meaning, Example döndürüyor - frontend word, meaning, example bekliyor
-        const transformedWords = wordsData.map((item) => ({
-          id: item.Id || item.id,
-          word: item.Word || item.word,
-          meaning: item.Meaning || item.meaning,
-          example: item.Example || item.example,
-        }));
-        setWords(transformedWords);
+        // API boş array dönerse mock data kullan
+        if (wordsData && wordsData.length > 0) {
+          // Supabase data transformation
+          const transformedWords = wordsData.map((item) => ({
+            id: item.id,
+            word: item.word,
+            meaning: item.meaning,
+            example: item.example || "",
+          }));
+          setWords(transformedWords);
+        } else {
+          // Use fallback mock data if API returns empty
+          setWords([
+            {
+              id: 1,
+              word: "Hello",
+              meaning: "A greeting",
+              example: "Hello, how are you?",
+            },
+            {
+              id: 2,
+              word: "Goodbye",
+              meaning: "A farewell",
+              example: "Goodbye, see you later!",
+            },
+            {
+              id: 3,
+              word: "Thank you",
+              meaning: "Expression of gratitude",
+              example: "Thank you for your help.",
+            },
+          ]);
+        }
       } else {
-        // Use fallback mock data if API returns empty
+        // Supabase error - use mock data
+        console.error("Supabase error:", result.error);
         setWords([
           {
             id: 1,
@@ -115,7 +147,7 @@ const FlashcardDetailScreen = ({ route, navigation }) => {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary.main} />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Loading flashcards...</Text>
         </View>
       </SafeAreaView>
@@ -270,7 +302,7 @@ const FlashcardDetailScreen = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background.primary,
+    backgroundColor: colors.background.primary,
   },
   loadingContainer: {
     flex: 1,
@@ -280,7 +312,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   header: {
     flexDirection: "row",
@@ -289,20 +321,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border.light,
+    borderBottomColor: colors.border.primary,
   },
   backButton: {
     padding: 8,
   },
   backText: {
     fontSize: 16,
-    color: Colors.primary.main,
+    color: colors.primary,
     fontWeight: "500",
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: "600",
-    color: Colors.text.primary,
+    color: colors.text.primary,
     flex: 1,
     textAlign: "center",
   },
@@ -315,18 +347,18 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 14,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     marginBottom: 8,
     textAlign: "center",
   },
   progressBar: {
     height: 4,
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     borderRadius: 2,
   },
   progressFill: {
     height: 4,
-    backgroundColor: Colors.primary.main,
+    backgroundColor: colors.primary,
     borderRadius: 2,
   },
   cardContainer: {
@@ -335,13 +367,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flashcard: {
-    backgroundColor: Colors.background.card,
+    backgroundColor: colors.white,
     borderRadius: 16,
     padding: 24,
     minHeight: 200,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: Colors.shadow.medium,
+    shadowColor: colors.shadow.medium,
     shadowOffset: {
       width: 0,
       height: 4,
@@ -358,31 +390,31 @@ const styles = StyleSheet.create({
   wordText: {
     fontSize: 32,
     fontWeight: "bold",
-    color: Colors.text.primary,
+    color: colors.text.primary,
     textAlign: "center",
     marginBottom: 16,
   },
   divider: {
     width: 60,
     height: 2,
-    backgroundColor: Colors.primary.main,
+    backgroundColor: colors.primary,
     marginVertical: 16,
   },
   meaningText: {
     fontSize: 18,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     textAlign: "center",
     marginBottom: 12,
   },
   exampleText: {
     fontSize: 14,
-    color: Colors.text.tertiary,
+    color: colors.text.tertiary,
     textAlign: "center",
     fontStyle: "italic",
   },
   tapHint: {
     fontSize: 12,
-    color: Colors.text.tertiary,
+    color: colors.text.tertiary,
     marginTop: 16,
   },
   navigationContainer: {
@@ -393,21 +425,21 @@ const styles = StyleSheet.create({
   },
   navButton: {
     flex: 1,
-    backgroundColor: Colors.primary.main,
+    backgroundColor: colors.primary,
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: "center",
   },
   disabledButton: {
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
   },
   navButtonText: {
     fontSize: 16,
     fontWeight: "600",
-    color: Colors.text.inverse,
+    color: colors.white,
   },
   disabledText: {
-    color: Colors.text.tertiary,
+    color: colors.text.tertiary,
   },
   wordListContainer: {
     paddingHorizontal: 16,
@@ -416,25 +448,25 @@ const styles = StyleSheet.create({
   wordListTitle: {
     fontSize: 14,
     fontWeight: "600",
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: 8,
   },
   wordItem: {
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
     marginRight: 8,
   },
   activeWordItem: {
-    backgroundColor: Colors.primary.main,
+    backgroundColor: colors.primary,
   },
   wordItemText: {
     fontSize: 12,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   activeWordItemText: {
-    color: Colors.text.inverse,
+    color: colors.white,
   },
 });
 

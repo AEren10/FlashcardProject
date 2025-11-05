@@ -14,8 +14,9 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Colors } from "../../themes/colors";
-import apiService from "../../services/api";
+import { colors } from "../../themes/colors";
+import supabaseApiService from "../../services/supabaseApi";
+import { useAuth } from "../../contexts/AuthContext";
 import GridCard from "./components/GridCard";
 
 const ExploreScreen = ({ navigation }) => {
@@ -24,21 +25,15 @@ const ExploreScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
+  const [filters, setFilters] = useState(["All"]);
 
-  const filters = [
-    "All",
-    "A1",
-    "A2",
-    "B1",
-    "B2",
-    "Daily Life",
-    "Learning",
-    "Travel",
-  ];
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
-    fetchAllLists();
-  }, []);
+    if (isAuthenticated()) {
+      fetchAllLists();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     filterLists();
@@ -47,69 +42,88 @@ const ExploreScreen = ({ navigation }) => {
   const fetchAllLists = async () => {
     try {
       setLoading(true);
-      const lists = await apiService.getLists();
+      const result = await supabaseApiService.getLists();
 
-      // Transform API data
-      const transformedLists = lists.map((list) => ({
-        ...list,
-        id: String(list.id),
-        image: list.imageUrl || "https://via.placeholder.com/300x200",
-        cardCount: list.wordCount || 0,
-        rating: 4.5,
-        category: getCategoryFromTitle(list.title),
-        author: list.author || "Unknown",
-        difficulty: list.level || "Beginner",
-        avatars: [
-          "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=50&h=50&fit=crop&crop=face",
-          "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop&crop=face",
-          "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop&crop=face",
-        ],
-        studyCount: Math.floor(Math.random() * 2000) + 500,
-      }));
+      if (result.success) {
+        const lists = result.data;
 
-      setAllLists(transformedLists);
+        // Transform Supabase data
+        const transformedLists = lists.map((list) => ({
+          ...list,
+          id: String(list.id),
+          image: list.image_url || "https://via.placeholder.com/300x200",
+          cardCount: 0,
+          rating: 4.5,
+          category: getCategoryFromList(list),
+          author: "User",
+          difficulty: list.level || "Beginner",
+          avatars: [
+            "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=50&h=50&fit=crop&crop=face",
+            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop&crop=face",
+            "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop&crop=face",
+          ],
+          studyCount: Math.floor(Math.random() * 2000) + 500,
+        }));
+
+        setAllLists(transformedLists);
+
+        // Dinamik filtreleri oluştur
+        const uniqueCategories = new Set();
+        const uniqueLevels = new Set();
+
+        transformedLists.forEach((list) => {
+          if (list.category && list.category !== "General") {
+            uniqueCategories.add(list.category);
+          }
+          if (list.level) {
+            uniqueLevels.add(list.level);
+          }
+        });
+
+        // Filtreleri sırala: All, Level'lar (alfabetik), Kategoriler (alfabetik)
+        const sortedLevels = Array.from(uniqueLevels).sort();
+        const sortedCategories = Array.from(uniqueCategories).sort();
+
+        const dynamicFilters = ["All", ...sortedLevels, ...sortedCategories];
+        setFilters(dynamicFilters);
+      } else {
+        setAllLists([]);
+      }
     } catch (error) {
-      console.error("Error fetching lists:", error);
       setAllLists([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const getCategoryFromTitle = (title) => {
-    const lowerTitle = title.toLowerCase();
+  // Database'den category'yi kullan, yoksa direkt category'yi göster
+  const getCategoryFromList = (list) => {
+    // Database'den gelen category'yi kontrol et ve normalize et
+    if (list.category) {
+      const categoryMap = {
+        daily: "Daily Life",
+        "daily-life": "Daily Life",
+        learning: "Learning",
+        education: "Learning",
+        travel: "Travel",
+        "travel-fun": "Travel",
+        popular: "All",
+        beginner: "All",
+        intermediate: "Learning",
+        advanced: "Learning",
+      };
 
-    if (
-      lowerTitle.includes("home") ||
-      lowerTitle.includes("restaurant") ||
-      lowerTitle.includes("shopping") ||
-      lowerTitle.includes("phrases")
-    ) {
-      return "Daily Life";
+      const mappedCategory = categoryMap[list.category.toLowerCase()];
+      if (mappedCategory) return mappedCategory;
+
+      // Eğer map'te yoksa direkt category'yi capitalize et
+      return (
+        list.category.charAt(0).toUpperCase() +
+        list.category.slice(1).toLowerCase()
+      );
     }
 
-    if (
-      lowerTitle.includes("school") ||
-      lowerTitle.includes("business") ||
-      lowerTitle.includes("technology") ||
-      lowerTitle.includes("essential") ||
-      lowerTitle.includes("vocabulary") ||
-      lowerTitle.includes("advanced")
-    ) {
-      return "Learning";
-    }
-
-    if (
-      lowerTitle.includes("airport") ||
-      lowerTitle.includes("travel") ||
-      lowerTitle.includes("nature") ||
-      lowerTitle.includes("hobbies") ||
-      lowerTitle.includes("city") ||
-      lowerTitle.includes("health")
-    ) {
-      return "Travel";
-    }
-
+    // Category yoksa "General" döndür
     return "General";
   };
 
@@ -125,13 +139,18 @@ const ExploreScreen = ({ navigation }) => {
       );
     }
 
-    // Category filter
+    // Category/Level filter
     if (selectedFilter !== "All") {
-      if (["A1", "A2", "B1", "B2"].includes(selectedFilter)) {
-        // Level filter
+      // Level filter kontrolü - tüm listelerde bu level var mı kontrol et
+      const isLevelFilter = allLists.some(
+        (list) => list.level === selectedFilter
+      );
+
+      if (isLevelFilter) {
+        // Level filtreleme
         filtered = filtered.filter((list) => list.level === selectedFilter);
       } else {
-        // Category filter
+        // Category filtreleme
         filtered = filtered.filter((list) => list.category === selectedFilter);
       }
     }
@@ -185,7 +204,7 @@ const ExploreScreen = ({ navigation }) => {
         <TextInput
           style={styles.searchInput}
           placeholder="Search lists..."
-          placeholderTextColor={Colors.text.secondary}
+          placeholderTextColor={colors.text.secondary}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
@@ -206,7 +225,7 @@ const ExploreScreen = ({ navigation }) => {
       {/* Lists Grid */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary.main} />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Loading lists...</Text>
         </View>
       ) : (
@@ -237,23 +256,23 @@ const ExploreScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background.primary,
+    backgroundColor: colors.background.primary,
   },
   header: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border.light,
+    borderBottomColor: colors.border.primary,
   },
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 14,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   searchContainer: {
     paddingHorizontal: 16,
@@ -261,13 +280,13 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     height: 48,
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     borderWidth: 1,
-    borderColor: Colors.border.light,
+    borderColor: colors.border.primary,
   },
   filtersContainer: {
     paddingVertical: 8,
@@ -280,21 +299,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginRight: 8,
     borderRadius: 20,
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: colors.background.secondary,
     borderWidth: 1,
-    borderColor: Colors.border.light,
+    borderColor: colors.border.primary,
   },
   filterButtonActive: {
-    backgroundColor: Colors.primary.main,
-    borderColor: Colors.primary.main,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   filterButtonText: {
     fontSize: 14,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     fontWeight: "500",
   },
   filterButtonTextActive: {
-    color: Colors.neutral.white,
+    color: colors.white,
   },
   listContainer: {
     paddingVertical: 16,
@@ -311,7 +330,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 16,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   emptyContainer: {
     flex: 1,
@@ -322,13 +341,13 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: "600",
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: 8,
     textAlign: "center",
   },
   emptySubtext: {
     fontSize: 14,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     textAlign: "center",
   },
 });

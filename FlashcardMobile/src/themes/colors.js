@@ -3,68 +3,41 @@
  * Provides consistent colors across all components and screens
  */
 
-export const Colors = {
-  // Primary Brand Colors
-  primary: {
-    main: "#2E7D5A", // Deep green - main brand color
-    light: "#4CAF7A", // Light green - hover/active states
-    dark: "#1E5A3F", // Dark green - pressed states
-    surface: "#E8F5F0", // Very light green - backgrounds
-  },
+// Simplified colors object for easier usage
+export const colors = {
+  // Primary colors
+  primary: "#2E7D5A", // Deep green - main brand color
+  primaryLight: "#4CAF7A", // Light green - hover/active states
+  primaryDark: "#1E5A3F", // Dark green - pressed states
+  primarySurface: "#E8F5F0", // Very light green - backgrounds
 
-  // Secondary Colors
-  secondary: {
-    main: "#FF6B6B", // Coral red - accent color
-    light: "#FF8E8E", // Light coral - hover states
-    dark: "#E55555", // Dark coral - pressed states
-    surface: "#FFF0F0", // Light coral background
-  },
+  // Secondary colors
+  secondary: "#FF6B6B", // Coral red - accent color
+  secondaryLight: "#FF8E8E", // Light coral - hover states
+  secondaryDark: "#E55555", // Dark coral - pressed states
+  secondarySurface: "#FFF0F0", // Light coral background
 
-  // Neutral Colors
-  neutral: {
-    white: "#FFFFFF",
-    gray50: "#F9FAFB", // Lightest gray - card backgrounds
-    gray100: "#F3F4F6", // Light gray - dividers
-    gray200: "#E5E7EB", // Medium light gray - borders
-    gray300: "#D1D5DB", // Medium gray - inactive elements
-    gray400: "#9CA3AF", // Medium dark gray - placeholders
-    gray500: "#6B7280", // Dark gray - secondary text
-    gray600: "#4B5563", // Darker gray - body text
-    gray700: "#374151", // Very dark gray - headings
-    gray800: "#1F2937", // Almost black - primary text
-    gray900: "#111827", // Black - high emphasis text
-  },
+  // Semantic colors
+  success: "#10B981", // Green - success states
+  error: "#EF4444", // Red - error states
+  warning: "#F59E0B", // Orange - warning states
+  info: "#3B82F6", // Blue - info states
 
-  // Semantic Colors
-  success: {
-    main: "#10B981", // Green - success states
-    light: "#34D399", // Light green - success backgrounds
-    dark: "#059669", // Dark green - success pressed
-    surface: "#ECFDF5", // Very light green - success cards
-  },
+  // Neutral colors
+  white: "#FFFFFF",
+  black: "#111827",
+  gray50: "#F9FAFB",
+  gray100: "#F3F4F6",
+  gray200: "#E5E7EB",
+  gray300: "#D1D5DB",
+  gray400: "#9CA3AF",
+  gray500: "#6B7280",
+  gray600: "#4B5563",
+  gray700: "#374151",
+  gray800: "#1F2937",
+  gray900: "#111827",
 
-  error: {
-    main: "#EF4444", // Red - error states
-    light: "#F87171", // Light red - error backgrounds
-    dark: "#DC2626", // Dark red - error pressed
-    surface: "#FEF2F2", // Very light red - error cards
-  },
-
-  warning: {
-    main: "#F59E0B", // Orange - warning states
-    light: "#FBBF24", // Light orange - warning backgrounds
-    dark: "#D97706", // Dark orange - warning pressed
-    surface: "#FFFBEB", // Very light orange - warning cards
-  },
-
-  info: {
-    main: "#3B82F6", // Blue - info states
-    light: "#60A5FA", // Light blue - info backgrounds
-    dark: "#2563EB", // Dark blue - info pressed
-    surface: "#EFF6FF", // Very light blue - info cards
-  },
-
-  // Background Colors
+  // Background colors
   background: {
     primary: "#FFFFFF", // Main background
     secondary: "#F9FAFB", // Secondary background
@@ -73,7 +46,7 @@ export const Colors = {
     overlay: "rgba(0, 0, 0, 0.5)", // Modal overlay
   },
 
-  // Text Colors
+  // Text colors
   text: {
     primary: "#111827", // Primary text
     secondary: "#6B7280", // Secondary text
@@ -83,15 +56,14 @@ export const Colors = {
     disabled: "#D1D5DB", // Disabled text
   },
 
-  // Border Colors
+  // Border colors
   border: {
-    light: "#F3F4F6", // Light borders
-    medium: "#E5E7EB", // Medium borders
-    dark: "#D1D5DB", // Dark borders
+    primary: "#E5E7EB", // Primary borders
+    secondary: "#F3F4F6", // Secondary borders
     focus: "#2E7D5A", // Focus borders
   },
 
-  // Shadow Colors
+  // Shadow colors
   shadow: {
     light: "rgba(0, 0, 0, 0.05)",
     medium: "rgba(0, 0, 0, 0.1)",
@@ -99,39 +71,19 @@ export const Colors = {
   },
 };
 
-// Theme variants
-export const LightTheme = {
-  colors: Colors,
-  isDark: false,
-};
-
-export const DarkTheme = {
-  colors: {
-    ...Colors,
-    // Override colors for dark theme
-    background: {
-      primary: "#111827",
-      secondary: "#1F2937",
-      tertiary: "#374151",
-      card: "#1F2937",
-      overlay: "rgba(0, 0, 0, 0.7)",
-    },
-    text: {
-      primary: "#F9FAFB",
-      secondary: "#D1D5DB",
-      tertiary: "#9CA3AF",
-      inverse: "#111827",
-      link: "#4CAF7A",
-      disabled: "#6B7280",
-    },
-    border: {
-      light: "#374151",
-      medium: "#4B5563",
-      dark: "#6B7280",
-      focus: "#4CAF7A",
-    },
+// Legacy export for backward compatibility
+export const Colors = {
+  primary: { main: colors.primary },
+  background: colors.background,
+  text: colors.text,
+  border: colors.border,
+  shadow: colors.shadow,
+  neutral: {
+    white: colors.white,
+    gray200: colors.gray200,
+    gray300: colors.gray300,
+    gray50: colors.gray50,
   },
-  isDark: true,
 };
 
-export default Colors;
+export default colors;

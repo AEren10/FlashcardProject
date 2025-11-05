@@ -5,8 +5,8 @@
 
 import { StyleSheet } from "react-native";
 import Colors from "./colors";
-import Typography from "./typography";
-import Spacing from "./spacing";
+import { Spacing } from "./spacing";
+import { Typography } from "./typography";
 
 export const ComponentStyles = {
   // Button Styles

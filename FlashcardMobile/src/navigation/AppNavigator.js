@@ -1,14 +1,17 @@
 /**
  * AppNavigator Component
  * Main navigation structure using React Navigation
- * Nested Stack + Bottom Tabs architecture
+ * Includes authentication flow and protected routes
  */
 
 import React from "react";
-import { Text } from "react-native";
+import { Text, View, ActivityIndicator } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+
+// Auth Context
+import { AuthProvider, useAuth } from "../contexts/AuthContext";
 
 // Import Screens
 import HomeScreen from "../screens/home/HomeScreen";
@@ -17,13 +20,59 @@ import FavoritesScreen from "../screens/favorites/FavoritesScreen";
 import ProfileScreen from "../screens/profile/ProfileScreen";
 import FlashcardDetailScreen from "../screens/flashcard/FlashcardDetailScreen";
 
+// Auth Screens
+import LoginScreen from "../screens/auth/LoginScreen";
+import RegisterScreen from "../screens/auth/RegisterScreen";
+import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
+
+// Theme
+import { colors } from "../themes/colors";
+
 // Navigation Stacks
 const RootStack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const HomeStack = createNativeStackNavigator();
 const ExploreStack = createNativeStackNavigator();
 const FavoritesStack = createNativeStackNavigator();
 const ProfileStack = createNativeStackNavigator();
+
+// Loading Screen Component
+function LoadingScreen() {
+  return (
+    <View style={{
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: colors.background.primary,
+    }}>
+      <ActivityIndicator size="large" color={colors.primary} />
+      <Text style={{
+        marginTop: 16,
+        fontSize: 16,
+        color: colors.text.secondary,
+      }}>
+        Yükleniyor...
+      </Text>
+    </View>
+  );
+}
+
+// Auth Stack Navigator
+function AuthStackNavigator() {
+  return (
+    <AuthStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right',
+      }}
+    >
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="Register" component={RegisterScreen} />
+      <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+    </AuthStack.Navigator>
+  );
+}
 
 // Home Stack (nested stack for Home tab)
 function HomeStackNavigator() {
@@ -134,18 +183,41 @@ function BottomTabNavigator() {
   );
 }
 
-// Main App Navigator
+// Root Navigator with Auth Logic
+function RootNavigator() {
+  const { isAuthenticated, loading, initializing } = useAuth();
+
+  // Show loading screen while initializing
+  if (initializing || loading) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <RootStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'fade',
+      }}
+    >
+      {isAuthenticated() ? (
+        // User is authenticated - show main app
+        <RootStack.Screen name="MainTabs" component={BottomTabNavigator} />
+      ) : (
+        // User is not authenticated - show auth flow
+        <RootStack.Screen name="Auth" component={AuthStackNavigator} />
+      )}
+    </RootStack.Navigator>
+  );
+}
+
+// Main App Navigator with Auth Provider
 const AppNavigator = () => {
   return (
-    <NavigationContainer>
-      <RootStack.Navigator
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <RootStack.Screen name="MainTabs" component={BottomTabNavigator} />
-      </RootStack.Navigator>
-    </NavigationContainer>
+    <AuthProvider>
+      <NavigationContainer>
+        <RootNavigator />
+      </NavigationContainer>
+    </AuthProvider>
   );
 };
 
